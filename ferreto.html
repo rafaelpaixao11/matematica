@@ -1,0 +1,659 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Estudos Ferretto - Tracker de Matemática</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- FontAwesome para ícones -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+    </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+
+    <!-- Header -->
+    <header class="bg-gradient-to-r from-blue-900 to-indigo-950 text-white shadow-md">
+        <div class="max-w-7xl mx-auto px-4 py-6 sm:px-6 lg:px-8 flex flex-col md:flex-row justify-between items-center gap-4">
+            <div class="flex items-center gap-3">
+                <div class="bg-teal-400 p-2.5 rounded-lg text-blue-950">
+                    <i class="fa-solid fa-graduation-cap text-2xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-2xl font-bold tracking-tight">Estudos Ferretto</h1>
+                    <p class="text-sm text-teal-200">Gerenciador de Progresso — Matemática Básica & Ensino Médio</p>
+                </div>
+            </div>
+            
+            <!-- Ações Globais de Progresso -->
+            <div class="flex items-center gap-2">
+                <button onclick="exportProgress()" class="bg-white/10 hover:bg-white/20 text-white px-4 py-2 rounded-lg text-sm font-medium transition flex items-center gap-2">
+                    <i class="fa-solid fa-file-export"></i> Exportar Progresso
+                </button>
+                <button onclick="triggerImport()" class="bg-teal-500 hover:bg-teal-400 text-blue-950 px-4 py-2 rounded-lg text-sm font-bold transition flex items-center gap-2">
+                    <i class="fa-solid fa-file-import"></i> Importar Progresso
+                </button>
+                <input type="file" id="importFile" class="hidden" accept=".json" onchange="importProgress(event)">
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="flex-grow max-w-7xl w-full mx-auto px-4 py-8 sm:px-6 lg:px-8 grid grid-cols-1 lg:grid-cols-4 gap-8">
+        
+        <!-- Sidebar Dashboard de Progresso -->
+        <div class="lg:col-span-1 flex flex-col gap-6">
+            
+            <!-- Card Seletor de Curso/Playlist -->
+            <div class="bg-gradient-to-r from-indigo-800 to-blue-900 rounded-2xl p-5 text-white shadow-sm">
+                <label for="playlistSelector" class="block text-xs font-bold uppercase tracking-wider text-teal-300 mb-2">
+                    <i class="fa-solid fa-play-circle mr-1"></i> Selecione o Curso
+                </label>
+                <select id="playlistSelector" onchange="changePlaylist(this.value)" class="w-full bg-indigo-950/60 border border-indigo-700/50 text-white rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-teal-400 transition cursor-pointer">
+                    <option value="medio">Ensino Médio, ENEM & Vestibulares (142 Aulas)</option>
+                    <option value="basica">Matemática Básica (32 Aulas)</option>
+                </select>
+            </div>
+
+            <!-- Card de Progresso Geral -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="text-lg font-bold text-slate-900 mb-4 flex items-center gap-2">
+                    <i class="fa-solid fa-chart-line text-teal-600"></i> Seu Progresso
+                </h3>
+                
+                <!-- Circular/Linear Progress -->
+                <div class="mb-4">
+                    <div class="flex justify-between text-sm font-semibold text-slate-600 mb-1">
+                        <span>Aulas Concluídas</span>
+                        <span id="progressPercent">0%</span>
+                    </div>
+                    <div class="w-full bg-slate-100 rounded-full h-3 overflow-hidden">
+                        <div id="progressBar" class="bg-teal-500 h-3 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-2 gap-4 pt-4 border-t border-slate-100">
+                    <div>
+                        <span class="text-xs text-slate-500 block">Concluídas</span>
+                        <span id="statsCompleted" class="text-xl font-bold text-slate-800">0/0</span>
+                    </div>
+                    <div>
+                        <span class="text-xs text-slate-500 block">Tempo Estudado</span>
+                        <span id="statsTime" class="text-xl font-bold text-slate-800">0h</span>
+                    </div>
+                </div>
+
+                <div class="mt-5">
+                    <button onclick="resetProgress()" class="w-full py-2 bg-slate-100 hover:bg-red-50 text-slate-600 hover:text-red-600 rounded-lg text-xs font-semibold transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-rotate-left"></i> Limpar Todo o Progresso
+                    </button>
+                </div>
+            </div>
+
+            <!-- Filtros de Módulo -->
+            <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-200">
+                <h3 class="text-base font-bold text-slate-900 mb-3 flex items-center gap-2">
+                    <i class="fa-solid fa-filter text-indigo-600"></i> Filtrar Módulos
+                </h3>
+                <div class="flex flex-col gap-2" id="moduleFilters">
+                    <!-- Injetados dinamicamente via JS com base na playlist ativa -->
+                </div>
+            </div>
+
+            <!-- Ajuda de Estudos -->
+            <div class="bg-gradient-to-br from-indigo-900 to-blue-950 text-white rounded-2xl p-6 shadow-sm">
+                <h4 class="font-bold mb-2 flex items-center gap-2">
+                    <i class="fa-solid fa-circle-info text-teal-400"></i> Links e Dicas
+                </h4>
+                <p class="text-xs text-indigo-200 leading-relaxed">
+                    A playlist do Ensino Médio do Prof. Ferretto é o guia definitivo para quem busca aprovação no ENEM e vestibulares tradicionais. Mantenha o foco e anote os teoremas principais!
+                </p>
+                <a id="externalPlaylistLink" href="https://www.youtube.com/playlist?list=PLTPg64KdGgYivEK9avhUlxsaJhD0TfpxW" target="_blank" class="mt-4 inline-flex items-center gap-2 text-xs font-bold text-teal-300 hover:text-teal-200 transition">
+                    Ir para a playlist no YouTube <i class="fa-solid fa-arrow-up-right-from-square"></i>
+                </a>
+            </div>
+        </div>
+
+        <!-- Conteúdo Principal (Lista de Aulas) -->
+        <div class="lg:col-span-3 flex flex-col gap-4">
+            
+            <!-- Barra de Busca e Filtro de Status -->
+            <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col sm:flex-row gap-4 justify-between items-center">
+                <!-- Search -->
+                <div class="relative w-full sm:max-w-xs">
+                    <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
+                        <i class="fa-solid fa-magnifying-glass"></i>
+                    </span>
+                    <input type="text" id="searchInput" oninput="applyFilters()" placeholder="Buscar aula ou assunto..." class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition">
+                </div>
+
+                <!-- Status Tabs -->
+                <div class="flex bg-slate-100 p-1 rounded-xl w-full sm:w-auto">
+                    <button onclick="filterStatus('all')" id="statusTabAll" class="status-tab-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition">
+                        Todas
+                    </button>
+                    <button onclick="filterStatus('pending')" id="statusTabPending" class="status-tab-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition">
+                        Pendentes
+                    </button>
+                    <button onclick="filterStatus('completed')" id="statusTabCompleted" class="status-tab-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition">
+                        Concluídas
+                    </button>
+                </div>
+            </div>
+
+            <!-- Lista de Aulas Reais da Estrutura de Matemática Básica -->
+            <div class="flex flex-col gap-4" id="lessonsContainer">
+                <!-- Injetado dinamicamente via JavaScript -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Modal/Painel Lateral de Anotações -->
+    <div id="notesModal" class="fixed inset-0 bg-slate-900/60 backdrop-blur-sm hidden z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-lg w-full p-6 shadow-2xl border border-slate-100 flex flex-col gap-4 animate-in fade-in duration-200">
+            <div class="flex justify-between items-start">
+                <div>
+                    <span id="modalLessonCategory" class="text-xs font-bold text-indigo-600 tracking-wider uppercase">MÓDULO</span>
+                    <h3 id="modalLessonTitle" class="text-lg font-bold text-slate-900 mt-1">Título da Aula</h3>
+                </div>
+                <button onclick="closeNotes()" class="text-slate-400 hover:text-slate-600 transition p-1">
+                    <i class="fa-solid fa-xmark text-xl"></i>
+                </button>
+            </div>
+            
+            <div>
+                <label for="lessonNotesTextarea" class="block text-sm font-semibold text-slate-700 mb-2">
+                    Minhas Anotações de Estudo
+                </label>
+                <textarea id="lessonNotesTextarea" rows="8" placeholder="Escreva aqui fórmulas, dicas do Ferretto e pontos importantes que você precisa lembrar..." class="w-full p-3 bg-slate-50 border border-slate-200 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500 transition"></textarea>
+            </div>
+
+            <div class="flex justify-end gap-3">
+                <button onclick="closeNotes()" class="px-4 py-2 bg-slate-100 hover:bg-slate-200 text-slate-700 rounded-lg text-sm font-semibold transition">
+                    Cancelar
+                </button>
+                <button onclick="saveNotes()" class="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white rounded-lg text-sm font-semibold transition">
+                    Salvar Anotações
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-5 right-5 bg-slate-900 text-white px-4 py-3 rounded-xl shadow-lg transform translate-y-20 opacity-0 transition-all duration-300 flex items-center gap-2 z-50 text-sm">
+        <span id="toastIcon" class="text-teal-400"><i class="fa-solid fa-circle-check"></i></span>
+        <span id="toastMessage">Progresso atualizado com sucesso!</span>
+    </div>
+
+    <!-- Footer -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-6 mt-12 border-t border-slate-800 text-center">
+        <div class="max-w-7xl mx-auto px-4">
+            <p>Este painel é um recurso educacional de estudo. Todos os direitos sobre os conteúdos e marcas pertencem ao Canal Professor Ferretto.</p>
+            <p class="mt-1 text-slate-600">Matemática Básica & Ensino Médio — Ferretto Tracker</p>
+        </div>
+    </footer>
+
+    <!-- JavaScript Principal -->
+    <script>
+        // Dados das aulas das duas Playlists do Professor Ferretto
+        const lessonsData = [
+            // ================== PLAYLIST: ENSINO MÉDIO & ENEM ==================
+            // Módulo 1: Teoria dos Conjuntos
+            { id: 101, playlist: "medio", category: "Conjuntos", title: "Conjuntos: Introdução (Aula 1 de 4)", duration: 20 },
+            { id: 102, playlist: "medio", category: "Conjuntos", title: "Conjuntos: Subconjuntos e Conjunto das Partes (Aula 2 de 4)", duration: 20 },
+            { id: 103, playlist: "medio", category: "Conjuntos", title: "Conjuntos: União e Intersecção (Aula 3 de 4)", duration: 29 },
+            { id: 104, playlist: "medio", category: "Conjuntos", title: "Conjuntos: Diferença e Complementar (Aula 4 de 4)", duration: 15 },
+            { id: 105, playlist: "medio", category: "Conjuntos", title: "Questões Comentadas: Conjuntos - Nível Básico", duration: 24 },
+            { id: 106, playlist: "medio", category: "Conjuntos", title: "Conjuntos Numéricos: Naturais e Inteiros", duration: 22 },
+            { id: 107, playlist: "medio", category: "Conjuntos", title: "Conjuntos Numéricos: Racionais, Irracionais e Reais", duration: 25 },
+            { id: 108, playlist: "medio", category: "Conjuntos", title: "Intervalos Reais: Teoria e Exercícios Práticos", duration: 18 },
+
+            // Módulo 2: Funções Algébricas
+            { id: 109, playlist: "medio", category: "Funções", title: "Introdução às Funções: Noção intuitiva e Definição", duration: 26 },
+            { id: 110, playlist: "medio", category: "Funções", title: "Domínio, Contradomínio e Imagem de uma Função", duration: 30 },
+            { id: 111, playlist: "medio", category: "Funções", title: "Função Afim (1º Grau): Conceito, Gráficos e Coeficientes", duration: 35 },
+            { id: 112, playlist: "medio", category: "Funções", title: "Estudo do Sinal da Função do 1º Grau", duration: 22 },
+            { id: 113, playlist: "medio", category: "Funções", title: "Função Quadrática (2º Grau): Concavidade e Raízes", duration: 32 },
+            { id: 114, playlist: "medio", category: "Funções", title: "Vértice da Parábola: Coordenadas, Máximos e Mínimos", duration: 28 },
+            { id: 115, playlist: "medio", category: "Funções", title: "Função Exponencial: Definição, Propriedades e Gráfico", duration: 34 },
+            { id: 116, playlist: "medio", category: "Funções", title: "Logaritmos: Definição e Consequências Imediatas", duration: 27 },
+            { id: 117, playlist: "medio", category: "Funções", title: "Propriedades Operatórias Fundamentais dos Logaritmos", duration: 32 },
+
+            // Módulo 3: Progressões (PA / PG)
+            { id: 118, playlist: "medio", category: "Progressões", title: "Progressão Aritmética (PA): Conceito e Termo Geral", duration: 25 },
+            { id: 119, playlist: "medio", category: "Progressões", title: "Soma dos Termos de uma PA Finita", duration: 24 },
+            { id: 120, playlist: "medio", category: "Progressões", title: "Progressão Geométrica (PG): Classificação e Termo Geral", duration: 27 },
+            { id: 121, playlist: "medio", category: "Progressões", title: "Soma dos Termos de uma PG Finita e Infinita", duration: 30 },
+
+            // Módulo 4: Trigonometria
+            { id: 122, playlist: "medio", category: "Trigonometria", title: "Trigonometria no Triângulo Retângulo: Razões Trigonométricas", duration: 28 },
+            { id: 123, playlist: "medio", category: "Trigonometria", title: "O Ciclo Trigonométrico: Seno, Cosseno e Tangente", duration: 31 },
+            { id: 124, playlist: "medio", category: "Trigonometria", title: "Relação Fundamental da Trigonometria", duration: 26 },
+            { id: 125, playlist: "medio", category: "Trigonometria", title: "Funções Trigonométricas Periódicas", duration: 35 },
+
+            // Módulo 5: Matrizes, Determinantes e Sistemas
+            { id: 126, playlist: "medio", category: "Matrizes & Sistemas", title: "Matrizes: Definições, Tipos Especiais e Igualdade", duration: 22 },
+            { id: 127, playlist: "medio", category: "Matrizes & Sistemas", title: "Operações Matriciais: Adição, Subtração e Multiplicação", duration: 29 },
+            { id: 128, playlist: "medio", category: "Matrizes & Sistemas", title: "Determinantes de 2ª e 3ª Ordem (Regra de Sarrus)", duration: 26 },
+            { id: 129, playlist: "medio", category: "Matrizes & Sistemas", title: "Sistemas Lineares: Classificação e Regra de Cramer", duration: 31 },
+
+            // Módulo 6: Análise Combinatória & Probabilidade
+            { id: 130, playlist: "medio", category: "Combinatória & Probabilidade", title: "Princípio Fundamental da Contagem (PFC)", duration: 21 },
+            { id: 131, playlist: "medio", category: "Combinatória & Probabilidade", title: "Fatorial e Permutação Simples / Circular", duration: 18 },
+            { id: 132, playlist: "medio", category: "Combinatória & Probabilidade", title: "Análise Combinatória: Diferenciando Arranjo e Combinação", duration: 34 },
+            { id: 133, playlist: "medio", category: "Combinatória & Probabilidade", title: "Probabilidade: Conceito, Espaço Amostral e Eventos", duration: 25 },
+            { id: 134, playlist: "medio", category: "Combinatória & Probabilidade", title: "Probabilidade Condicional e Eventos Independentes", duration: 28 },
+
+            // Módulo 7: Geometria Plana & Espacial
+            { id: 135, playlist: "medio", category: "Geometria", title: "Geometria Plana: Conceitos Primitivos, Retas e Ângulos", duration: 23 },
+            { id: 136, playlist: "medio", category: "Geometria", title: "Triângulos: Classificação, Teorema das Bissetrizes e Semelhança", duration: 27 },
+            { id: 137, playlist: "medio", category: "Geometria", title: "Teorema de Pitágoras e Relações Métricas no Triângulo", duration: 30 },
+            { id: 138, playlist: "medio", category: "Geometria", title: "Cálculo de Áreas de Figuras Planas de Forma Prática", duration: 33 },
+            { id: 139, playlist: "medio", category: "Geometria", title: "Poliedros: Teorema e Relação de Euler", duration: 22 },
+            { id: 140, playlist: "medio", category: "Geometria", title: "Prismas e Pirâmides: Elementos, Áreas e Volumes", duration: 28 },
+            { id: 141, playlist: "medio", category: "Geometria", title: "Corpos Redondos: Cilindro, Cone e Esfera (Volumes)", duration: 35 },
+
+            // Módulo 8: Geometria Analítica
+            { id: 142, playlist: "medio", category: "Geometria Analítica", title: "Distância entre Dois Pontos e Ponto Médio de um Segmento", duration: 24 },
+            { id: 143, playlist: "medio", category: "Geometria Analítica", title: "Estudo da Reta: Equações Geral, Reduzida e Segmentária", duration: 31 },
+            { id: 144, playlist: "medio", category: "Geometria Analítica", title: "Condições de Paralelismo e Perpendicularismo de Retas", duration: 25 },
+            { id: 145, playlist: "medio", category: "Geometria Analítica", title: "Equação Geral e Reduzida da Circunferência", duration: 29 },
+
+            // Módulo 9: Complexos e Polinômios
+            { id: 146, playlist: "medio", category: "Complexos & Polinômios", title: "Números Complexos: Definição, Forma Algébrica e Potências de i", duration: 22 },
+            { id: 147, playlist: "medio", category: "Complexos & Polinômios", title: "Polinômios: Operações, Divisão e Método Briot-Ruffini", duration: 32 },
+
+
+            // ================== PLAYLIST: MATEMÁTICA BÁSICA ==================
+            // Módulo 1: Operações Básicas
+            { id: 1, playlist: "basica", category: "Operações Básicas", title: "Adição e Subtração (Operações Fundamentais)", duration: 25 },
+            { id: 2, playlist: "basica", category: "Operações Básicas", title: "Multiplicação e Divisão (Operações Fundamentais)", duration: 32 },
+            { id: 3, playlist: "basica", category: "Operações Básicas", title: "Expressões Numéricas e Sinais de Associação", duration: 21 },
+            
+            // Módulo 2: Teoria dos Números
+            { id: 4, playlist: "basica", category: "Teoria dos Números", title: "Critérios de Divisibilidade por 2, 3, 4, 5, 6, 8, 9, 10", duration: 28 },
+            { id: 5, playlist: "basica", category: "Teoria dos Números", title: "Fatoração e Decomposição em Números Primos", duration: 22 },
+            { id: 6, playlist: "basica", category: "Teoria dos Números", title: "Mínimo Múltiplo Comum (MMC)", duration: 30 },
+            { id: 7, playlist: "basica", category: "Teoria dos Números", title: "Máximo Divisor Comum (MDC)", duration: 27 },
+
+            // Módulo 3: Frações e Decimais
+            { id: 8, playlist: "basica", category: "Frações e Decimais", title: "Conceitos de Frações, Equivalência e Simplificação", duration: 24 },
+            { id: 9, playlist: "basica", category: "Frações e Decimais", title: "Operações de Adição e Subtração de Frações (MMC)", duration: 29 },
+            { id: 10, playlist: "basica", category: "Frações e Decimais", title: "Multiplicação e Divisão de Frações", duration: 20 },
+            { id: 11, playlist: "basica", category: "Frações e Decimais", title: "Números Decimais e as Quatro Operações Básicas", duration: 26 },
+            { id: 12, playlist: "basica", category: "Frações e Decimais", title: "Dízimas Periódicas e Fração Geratriz", duration: 33 },
+
+            // Módulo 4: Potenciação e Radiciação
+            { id: 13, playlist: "basica", category: "Potenciação e Radiciação", title: "Potenciação: Definição, Conceitos e Base Negativa", duration: 25 },
+            { id: 14, playlist: "basica", category: "Potenciação e Radiciação", title: "Propriedades Fundamentais da Potenciação", duration: 31 },
+            { id: 15, playlist: "basica", category: "Potenciação e Radiciação", title: "Radiciação: Definição e Propriedades Fundamentais", duration: 34 },
+            { id: 16, playlist: "basica", category: "Potenciação e Radiciação", title: "Simplificação de Radicais e Operações Básicas", duration: 28 },
+            { id: 17, playlist: "basica", category: "Potenciação e Radiciação", title: "Racionalização de Denominadores", duration: 30 },
+            { id: 18, playlist: "basica", category: "Potenciação e Radiciação", title: "Notação Científica e Operações", duration: 19 },
+
+            // Módulo 5: Álgebra Básica e Equações
+            { id: 19, playlist: "basica", category: "Álgebra Básica", title: "Produtos Notáveis (Teoria e Prática)", duration: 32 },
+            { id: 20, playlist: "basica", category: "Álgebra Básica", title: "Fatoração Algébrica de Polinômios", duration: 35 },
+            { id: 21, playlist: "basica", category: "Álgebra Básica", title: "Equações do 1º Grau: Resolução de Exercícios", duration: 28 },
+            { id: 22, playlist: "basica", category: "Álgebra Básica", title: "Sistemas de Equações do 1º Grau", duration: 26 },
+            { id: 23, playlist: "basica", category: "Álgebra Básica", title: "Equações do 2º Grau: Fórmula de Bhaskara", duration: 38 },
+            { id: 24, playlist: "basica", category: "Álgebra Básica", title: "Relações de Soma e Produto de Equações Quadráticas", duration: 25 },
+
+            // Módulo 6: Proporção e Grandezas
+            { id: 25, playlist: "basica", category: "Proporção e Grandezas", title: "Razão e Proporção: Definição e Propriedades", duration: 27 },
+            { id: 26, playlist: "basica", category: "Proporção e Grandezas", title: "Grandezas Diretamente e Inversamente Proporcionais", duration: 24 },
+            { id: 27, playlist: "basica", category: "Proporção e Grandezas", title: "Regra de Três Simples", duration: 22 },
+            { id: 28, playlist: "basica", category: "Proporção e Grandezas", title: "Regra de Três Composta", duration: 35 },
+
+            // Módulo 7: Matemática Financeira
+            { id: 29, playlist: "basica", category: "Matemática Financeira", title: "Porcentagem: Conceito e Cálculo de Cabeça", duration: 30 },
+            { id: 30, playlist: "basica", category: "Matemática Financeira", title: "Aumentos e Descontos Percentuais Sucessivos", duration: 28 },
+            { id: 31, playlist: "basica", category: "Matemática Financeira", title: "Juros Simples: Fórmulas e Exercícios resolvidos", duration: 25 },
+            { id: 32, playlist: "basica", category: "Matemática Financeira", title: "Juros Compostos: Aplicações Fundamentais", duration: 32 }
+        ];
+
+        // Estado do aplicativo
+        let userState = {
+            completedLessons: [], // IDs concluídos
+            notes: {} // { lessonId: "nota" }
+        };
+
+        // Filtros Atuais
+        let currentPlaylist = "medio"; // Default: Ensino Médio
+        let currentModuleFilter = "all";
+        let currentStatusFilter = "all";
+
+        // Mapeamento de links externos das playlists oficiais
+        const playlistUrls = {
+            medio: "https://www.youtube.com/playlist?list=PLTPg64KdGgYivEK9avhUlxsaJhD0TfpxW",
+            basica: "https://www.youtube.com/playlist?list=PLTPg64KdGgYizMh3N9K8G" // Exemplo de playlist de matemática básica
+        };
+
+        // Inicialização
+        window.onload = function() {
+            renderModuleFilters();
+            renderLessons();
+            updateDashboard();
+        };
+
+        // Mudar de Playlist ativa
+        function changePlaylist(val) {
+            currentPlaylist = val;
+            currentModuleFilter = "all";
+            
+            // Atualiza link de redirecionamento no card de ajuda
+            document.getElementById("externalPlaylistLink").href = playlistUrls[val] || "https://www.youtube.com";
+            
+            renderModuleFilters();
+            renderLessons();
+            updateDashboard();
+            showToast("Playlist alterada!", "info");
+        }
+
+        // Renderizar Filtros de Módulo na Barra Lateral baseada na playlist ativa
+        function renderModuleFilters() {
+            const filterContainer = document.getElementById("moduleFilters");
+            
+            // Filtra as aulas do curso ativo
+            const activeLessons = lessonsData.filter(l => l.playlist === currentPlaylist);
+            const categories = [...new Set(activeLessons.map(l => l.category))];
+            
+            // Insere o botão de resetar filtros
+            filterContainer.innerHTML = `
+                <button onclick="filterModule('all')" class="module-filter-btn text-left px-3 py-2 rounded-xl text-sm font-bold flex justify-between items-center w-full transition bg-indigo-900 text-white" data-module="all">
+                    <span>Todos os Módulos</span>
+                    <span class="bg-indigo-950/40 text-teal-300 text-xs px-2 py-0.5 rounded-full" id="count_all">${activeLessons.length}</span>
+                </button>
+            `;
+
+            categories.forEach(cat => {
+                const count = activeLessons.filter(l => l.category === cat).length;
+                filterContainer.innerHTML += `
+                    <button onclick="filterModule('${cat}')" class="module-filter-btn text-left px-3 py-2 rounded-xl text-sm font-semibold flex justify-between items-center w-full transition bg-slate-100 hover:bg-slate-200 text-slate-700" data-module="${cat}">
+                        <span class="truncate">${cat}</span>
+                        <span class="bg-slate-200 text-slate-800 text-xs px-2 py-0.5 rounded-full">${count}</span>
+                    </button>
+                `;
+            });
+        }
+
+        // Renderizar Lista de Aulas Reais
+        function renderLessons() {
+            const container = document.getElementById("lessonsContainer");
+            container.innerHTML = "";
+
+            const searchVal = document.getElementById("searchInput").value.toLowerCase();
+
+            // Filtrar itens com base na playlist e filtros selecionados
+            const filteredLessons = lessonsData.filter(lesson => {
+                const matchPlaylist = lesson.playlist === currentPlaylist;
+                const matchModule = currentModuleFilter === "all" || lesson.category === currentModuleFilter;
+                
+                const isCompleted = userState.completedLessons.includes(lesson.id);
+                const matchStatus = currentStatusFilter === "all" || 
+                                    (currentStatusFilter === "completed" && isCompleted) || 
+                                    (currentStatusFilter === "pending" && !isCompleted);
+
+                const matchSearch = lesson.title.toLowerCase().includes(searchVal) || 
+                                    lesson.category.toLowerCase().includes(searchVal);
+
+                return matchPlaylist && matchModule && matchStatus && matchSearch;
+            });
+
+            if (filteredLessons.length === 0) {
+                container.innerHTML = `
+                    <div class="bg-white rounded-2xl p-8 text-center border border-slate-200">
+                        <i class="fa-solid fa-folder-open text-slate-300 text-4xl mb-3"></i>
+                        <p class="text-slate-500 font-medium">Nenhuma aula encontrada para os filtros aplicados.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            filteredLessons.forEach(lesson => {
+                const isCompleted = userState.completedLessons.includes(lesson.id);
+                const hasNotes = !!userState.notes[lesson.id];
+
+                const cardHTML = `
+                    <div class="bg-white rounded-2xl p-4 sm:p-5 shadow-sm border ${isCompleted ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} transition duration-200 hover:shadow-md flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+                        
+                        <!-- Checkbox e Detalhes da Aula -->
+                        <div class="flex items-start gap-4 flex-grow">
+                            <!-- Custom Checkbox -->
+                            <button onclick="toggleLesson(${lesson.id})" class="mt-1 focus:outline-none flex-shrink-0">
+                                <span class="w-6 h-6 rounded-full border-2 flex items-center justify-center transition-all ${isCompleted ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 hover:border-slate-400 bg-white text-transparent'}">
+                                    <i class="fa-solid fa-check text-xs"></i>
+                                </span>
+                            </button>
+
+                            <div>
+                                <span class="inline-block bg-slate-100 text-slate-600 text-[10px] font-bold px-2 py-0.5 rounded-full uppercase tracking-wider mb-1">
+                                    ${lesson.category}
+                                </span>
+                                <h4 class="text-sm sm:text-base font-semibold text-slate-800 ${isCompleted ? 'line-through text-slate-500' : ''}">
+                                    ${lesson.title}
+                                </h4>
+                                <div class="flex items-center gap-3 text-xs text-slate-500 mt-1">
+                                    <span class="flex items-center gap-1"><i class="fa-solid fa-clock"></i> ${lesson.duration} min</span>
+                                    <span class="text-slate-300">|</span>
+                                    <span class="flex items-center gap-1"><i class="fa-brands fa-youtube text-red-500"></i> YouTube</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Botões de Ação da Aula -->
+                        <div class="flex items-center gap-2 w-full sm:w-auto justify-end">
+                            <button onclick="openNotes(${lesson.id})" class="px-3 py-1.5 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition ${hasNotes ? 'bg-amber-100 text-amber-800 hover:bg-amber-200' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                <i class="fa-solid ${hasNotes ? 'fa-note-sticky' : 'fa-pen-to-square'}"></i> 
+                                ${hasNotes ? 'Ver Anotação' : 'Anotar'}
+                            </button>
+                            
+                            <a href="https://www.youtube.com/results?search_query=professor+ferretto+${encodeURIComponent(lesson.title)}" target="_blank" class="px-3 py-1.5 bg-indigo-50 hover:bg-indigo-100 text-indigo-700 rounded-lg text-xs font-semibold flex items-center gap-1.5 transition">
+                                <i class="fa-solid fa-play"></i> Assistir
+                            </a>
+                        </div>
+                    </div>
+                `;
+                container.innerHTML += cardHTML;
+            });
+        }
+
+        // Alternar status de conclusão da lição
+        function toggleLesson(id) {
+            const index = userState.completedLessons.indexOf(id);
+            if (index > -1) {
+                userState.completedLessons.splice(index, 1);
+                showToast("Aula marcada como pendente", "info");
+            } else {
+                userState.completedLessons.push(id);
+                showToast("Aula marcada como concluída!", "success");
+            }
+            updateDashboard();
+            renderLessons();
+        }
+
+        // Atualizar Dashboard de Métricas
+        function updateDashboard() {
+            // Conta métricas apenas da playlist ativa atualmente
+            const activeLessons = lessonsData.filter(l => l.playlist === currentPlaylist);
+            const total = activeLessons.length;
+            
+            const completed = activeLessons.filter(l => userState.completedLessons.includes(l.id)).length;
+            const percent = total > 0 ? Math.round((completed / total) * 100) : 0;
+            
+            // Calcula tempo total estudado (da playlist ativa)
+            const totalEstMinutes = activeLessons
+                .filter(l => userState.completedLessons.includes(l.id))
+                .reduce((acc, curr) => acc + curr.duration, 0);
+            
+            const hours = Math.floor(totalEstMinutes / 60);
+            const minutes = totalEstMinutes % 60;
+
+            document.getElementById("progressPercent").innerText = `${percent}%`;
+            document.getElementById("progressBar").style.width = `${percent}%`;
+            document.getElementById("statsCompleted").innerText = `${completed}/${total}`;
+            document.getElementById("statsTime").innerText = hours > 0 ? `${hours}h ${minutes}m` : `${minutes} min`;
+        }
+
+        // Mudar Módulo Filtro
+        function filterModule(category) {
+            currentModuleFilter = category;
+            
+            const buttons = document.querySelectorAll(".module-filter-btn");
+            buttons.forEach(btn => {
+                const btnMod = btn.getAttribute("data-module");
+                if (btnMod === category) {
+                    btn.className = "module-filter-btn text-left px-3 py-2 rounded-xl text-sm font-bold flex justify-between items-center w-full transition bg-indigo-900 text-white";
+                } else {
+                    btn.className = "module-filter-btn text-left px-3 py-2 rounded-xl text-sm font-semibold flex justify-between items-center w-full transition bg-slate-100 hover:bg-slate-200 text-slate-700";
+                }
+            });
+
+            renderLessons();
+        }
+
+        // Mudar Filtro de Status
+        function filterStatus(status) {
+            currentStatusFilter = status;
+            
+            const tabs = ["All", "Pending", "Completed"];
+            tabs.forEach(tab => {
+                const tabBtn = document.getElementById(`statusTab${tab}`);
+                if (tab.toLowerCase() === status) {
+                    tabBtn.className = "status-tab-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-800 shadow-sm transition";
+                } else {
+                    tabBtn.className = "status-tab-btn flex-1 sm:flex-none px-4 py-1.5 rounded-lg text-xs font-bold text-slate-600 hover:text-slate-800 transition";
+                }
+            });
+
+            renderLessons();
+        }
+
+        // Aplicar todos os filtros na busca de input
+        function applyFilters() {
+            renderLessons();
+        }
+
+        // Sistema de Anotações (Modal)
+        let activeLessonIdForNotes = null;
+
+        function openNotes(lessonId) {
+            activeLessonIdForNotes = lessonId;
+            const lesson = lessonsData.find(l => l.id === lessonId);
+            
+            document.getElementById("modalLessonTitle").innerText = lesson.title;
+            document.getElementById("modalLessonCategory").innerText = lesson.category;
+            document.getElementById("lessonNotesTextarea").value = userState.notes[lessonId] || "";
+            
+            document.getElementById("notesModal").classList.remove("hidden");
+        }
+
+        function closeNotes() {
+            document.getElementById("notesModal").classList.add("hidden");
+            activeLessonIdForNotes = null;
+        }
+
+        function saveNotes() {
+            if (activeLessonIdForNotes !== null) {
+                const notesValue = document.getElementById("lessonNotesTextarea").value.trim();
+                if (notesValue) {
+                    userState.notes[activeLessonIdForNotes] = notesValue;
+                } else {
+                    delete userState.notes[activeLessonIdForNotes];
+                }
+                showToast("Anotações salvas com sucesso!", "success");
+                closeNotes();
+                renderLessons();
+            }
+        }
+
+        // Resetar Progresso
+        function resetProgress() {
+            if (confirm("Deseja realmente limpar todo o seu progresso e anotações desta sessão?")) {
+                userState = {
+                    completedLessons: [],
+                    notes: {}
+                };
+                updateDashboard();
+                renderLessons();
+                showToast("Todo o progresso foi limpo.", "info");
+            }
+        }
+
+        // Exportar progresso como arquivo .json
+        function exportProgress() {
+            const dataStr = "data:text/json;charset=utf-8," + encodeURIComponent(JSON.stringify(userState));
+            const downloadAnchor = document.createElement('a');
+            downloadAnchor.setAttribute("href", dataStr);
+            downloadAnchor.setAttribute("download", "estudos_ferretto_progresso.json");
+            document.body.appendChild(downloadAnchor);
+            downloadAnchor.click();
+            downloadAnchor.remove();
+            showToast("Progresso exportado com sucesso!", "success");
+        }
+
+        // Disparar o seletor de arquivos oculto para importação
+        function triggerImport() {
+            document.getElementById("importFile").click();
+        }
+
+        // Importar arquivo JSON carregado pelo usuário
+        function importProgress(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsedData = JSON.parse(e.target.result);
+                    if (parsedData.completedLessons && parsedData.notes) {
+                        userState = parsedData;
+                        updateDashboard();
+                        renderModuleFilters();
+                        renderLessons();
+                        showToast("Progresso importado com sucesso!", "success");
+                    } else {
+                        showToast("Arquivo inválido. Certifique-se de que é o arquivo de progresso gerado pelo app.", "error");
+                    }
+                } catch (err) {
+                    showToast("Erro ao ler o arquivo de progresso.", "error");
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        // Utilitário de Toast
+        function showToast(message, type = "success") {
+            const toast = document.getElementById("toast");
+            const toastMessage = document.getElementById("toastMessage");
+            const toastIcon = document.getElementById("toastIcon");
+
+            toastMessage.innerText = message;
+
+            if (type === "success") {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-check text-emerald-400"></i>`;
+            } else if (type === "info") {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-info text-blue-400"></i>`;
+            } else {
+                toastIcon.innerHTML = `<i class="fa-solid fa-circle-exclamation text-rose-400"></i>`;
+            }
+
+            // Exibe
+            toast.classList.remove("translate-y-20", "opacity-0");
+            toast.classList.add("translate-y-0", "opacity-100");
+
+            // Oculta após 3 segundos
+            setTimeout(() => {
+                toast.classList.remove("translate-y-0", "opacity-100");
+                toast.classList.add("translate-y-20", "opacity-0");
+            }, 3000);
+        }
+    </script>
+</body>
+</html>
